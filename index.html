@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stopwatch</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#fff;font-family:system-ui,sans-serif}
+  .card{text-align:center;padding:32px;border-radius:20px;background:#1e293b;width:320px}
+  #display{font-size:56px;font-weight:700;margin:16px 0 24px;font-variant-numeric:tabular-nums}
+  .controls button{padding:12px 18px;margin:4px;border:0;border-radius:10px;font-size:16px;cursor:pointer;color:#fff}
+  #start{background:#22c55e}
+  #lap{background:#3b82f6}
+  #reset{background:#475569}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  #laps{list-style:none;padding:0;margin:20px 0 0;max-height:200px;overflow-y:auto;text-align:left}
+  #laps li{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #334155;font-variant-numeric:tabular-nums}
+  #laps .num{color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Stopwatch</h2>
+  <div id="display">00:00.00</div>
+  <div class="controls">
+    <button id="start">Start</button>
+    <button id="lap" disabled>Lap</button>
+    <button id="reset">Reset</button>
+  </div>
+  <ul id="laps"></ul>
+</div>
+
+<script>
+  // startTime = the moment we started (minus time already counted)
+  // elapsed   = total milliseconds counted so far
+  let startTime = 0, elapsed = 0, timer = null, lastLap = 0, lapCount = 0;
+
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('start');
+  const lapBtn = document.getElementById('lap');
+  const lapsList = document.getElementById('laps');
+
+  // Turn milliseconds into MM:SS.CC
+  function format(ms) {
+    const m = String(Math.floor(ms / 60000)).padStart(2, '0');
+    const s = String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+    const cs = String(Math.floor(ms / 10) % 100).padStart(2, '0');
+    return m + ':' + s + '.' + cs;
+  }
+
+  // Runs every 10 ms. We read the real clock each time, so the
+  // timer stays accurate even if the browser is a little late.
+  function update() {
+    elapsed = Date.now() - startTime;
+    display.textContent = format(elapsed);
+  }
+
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    startBtn.textContent = 'Start';
+    startBtn.style.background = '#22c55e';
+    lapBtn.disabled = true;
+  }
+
+  startBtn.onclick = () => {
+    if (timer) { pause(); return; }
+    startTime = Date.now() - elapsed;       // continue from where we paused
+    timer = setInterval(update, 10);
+    startBtn.textContent = 'Pause';
+    startBtn.style.background = '#f59e0b';
+    lapBtn.disabled = false;
+  };
+
+  lapBtn.onclick = () => {
+    lapCount++;
+    const split = elapsed - lastLap;        // time since the previous lap
+    lastLap = elapsed;
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="num">Lap ' + lapCount + '</span>' +
+                   '<span>' + format(split) + '</span>' +
+                   '<span class="num">' + format(elapsed) + '</span>';
+    lapsList.prepend(li);                   // newest lap on top
+  };
+
+  document.getElementById('reset').onclick = () => {
+    pause();
+    elapsed = 0; lastLap = 0; lapCount = 0;
+    display.textContent = format(0);
+    lapsList.innerHTML = '';
+  };
+</script>
+</body>
+</html>
